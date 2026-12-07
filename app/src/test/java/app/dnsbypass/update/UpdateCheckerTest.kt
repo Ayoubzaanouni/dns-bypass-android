@@ -51,6 +51,12 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun releaseNotesAreShownAsPlainText() {
+        val md = "## What's new\r\n**New**\n- Faster `DoH`, see [docs](https://x.y/z)\n- __Fix__ crash"
+        assertEquals("What's new\nNew\n- Faster DoH, see docs\n- Fix crash", UpdateChecker.plainText(md))
+    }
+
+    @Test
     fun ignoresDebugApks() {
         assertNull(UpdateChecker.pick(list(release("v9.0.0", apk = "app-debug.apk")), "0.1.0"))
     }

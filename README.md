@@ -147,7 +147,7 @@ adb shell dumpsys activity services app.dnsbypass
 
 ## Tests
 
-`./gradlew testDebugUnitTest` runs 78 JVM tests (plus 3 opt-in live tests):
+`./gradlew testDebugUnitTest` runs 79 JVM tests (plus 3 opt-in live tests):
 
 | Area | Tests |
 |---|---|

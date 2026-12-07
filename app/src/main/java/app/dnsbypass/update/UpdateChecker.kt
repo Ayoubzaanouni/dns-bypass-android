@@ -60,6 +60,16 @@ class UpdateChecker(
     }
 
     companion object {
+        /** Release notes are Markdown; show them as plain text. */
+        fun plainText(markdown: String): String = markdown
+            .replace("\r\n", "\n")
+            .lines()
+            .joinToString("\n") { line -> line.trimStart('#', ' ').let { if (line.trimStart().startsWith("#")) it else line } }
+            .replace(Regex("""\*\*(.+?)\*\*|__(.+?)__""")) { it.groupValues[1].ifEmpty { it.groupValues[2] } }
+            .replace(Regex("""`([^`]*)`"""), "$1")
+            .replace(Regex("""\[([^\]]+)]\([^)]+\)"""), "$1")
+            .trim()
+
         fun pick(json: String, currentVersion: String): UpdateInfo? {
             val releases = try {
                 JSONArray(json)
@@ -78,7 +88,7 @@ class UpdateChecker(
                     .firstOrNull() ?: continue
                 val info = UpdateInfo(
                     version = version.removePrefix("v"),
-                    notes = r.optString("body").take(2000),
+                    notes = plainText(r.optString("body")).take(2000),
                     apkUrl = apk.optString("browser_download_url"),
                     apkSize = apk.optLong("size"),
                     apkDigest = apk.optString("digest").takeIf { it.startsWith("sha256:") },
