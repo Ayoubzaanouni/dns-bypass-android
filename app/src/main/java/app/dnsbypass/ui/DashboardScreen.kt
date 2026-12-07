@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -23,13 +24,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.dnsbypass.state.VpnStatus
 
@@ -39,7 +46,15 @@ fun DashboardScreen(vm: MainViewModel, modifier: Modifier, onStart: () -> Unit, 
     val message by vm.statusMessage.collectAsStateWithLifecycle()
     val network by vm.network.collectAsStateWithLifecycle()
     val provider by vm.provider.collectAsStateWithLifecycle()
-    val privateDns by vm.privateDnsWarning.collectAsStateWithLifecycle()
+    val privateDnsHost by vm.privateDnsHost.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var confirmStart by remember { mutableStateOf(false) }
+
+    // Re-check when returning from Android Settings, and whenever protection starts/stops.
+    LifecycleResumeEffect(status) {
+        vm.refreshPrivateDns()
+        onPauseOrDispose { }
+    }
     val stats by vm.stats.collectAsStateWithLifecycle()
     val blocked by vm.blockedDomains.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
@@ -49,6 +64,8 @@ fun DashboardScreen(vm: MainViewModel, modifier: Modifier, onStart: () -> Unit, 
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("DNS Bypass", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+
+        UpdateCard(vm.updates)
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp)) {
@@ -75,12 +92,15 @@ fun DashboardScreen(vm: MainViewModel, modifier: Modifier, onStart: () -> Unit, 
                 if (status == VpnStatus.RUNNING || status == VpnStatus.STARTING) {
                     OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) { Text("Stop") }
                 } else {
-                    Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text("Start protection") }
+                    Button(
+                        onClick = { if (privateDnsHost != null) confirmStart = true else onStart() },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Start protection") }
                 }
             }
         }
 
-        privateDns?.let { WarningCard(it) }
+        privateDnsHost?.let { host -> PrivateDnsCard(host) { PrivateDns.openSettings(context) } }
         if (!settings.bypassEnabled) WarningCard("DNS bypass is disabled in Settings: queries are only forwarded to your network's DNS.")
         if (settings.dohProviders().isEmpty()) WarningCard("No encrypted DNS provider is enabled, so blocked domains cannot be bypassed.")
 
@@ -106,6 +126,69 @@ fun DashboardScreen(vm: MainViewModel, modifier: Modifier, onStart: () -> Unit, 
         }
         stats.lastError?.let {
             Text("Last error: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+    }
+
+    if (confirmStart) {
+        AlertDialog(
+            onDismissRequest = { confirmStart = false },
+            title = { Text("Turn off Private DNS first") },
+            text = {
+                Text(
+                    "Private DNS is set to \"${privateDnsHost ?: ""}\". While it is, Android bypasses DNS Bypass and " +
+                        "blocked sites stay blocked.\n\n${PrivateDns.HOW_TO}",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmStart = false
+                    PrivateDns.openSettings(context)
+                }) { Text("Open settings") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmStart = false
+                    onStart()
+                }) { Text("Start anyway") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PrivateDnsCard(host: String, onOpenSettings: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(Icons.Filled.Warning, null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        "Private DNS is blocking DNS Bypass",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                    Text(
+                        "Private DNS is set to \"$host\", so Android sends every lookup straight to that server and " +
+                            "DNS Bypass never sees them. Set Private DNS to \"Automatic\" (or \"Off\").",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Text(
+                        PrivateDns.HOW_TO,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+            Button(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                Text("Open Private DNS settings")
+            }
         }
     }
 }

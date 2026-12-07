@@ -26,7 +26,6 @@ object ServiceState {
     val statusMessage = MutableStateFlow<String?>(null)
     val network = MutableStateFlow<String?>(null)
     val provider = MutableStateFlow<String?>(null)
-    val privateDnsWarning = MutableStateFlow<String?>(null)
     val stats = MutableStateFlow(Stats())
     val logs = MutableStateFlow<List<Resolution>>(emptyList())
     val blockedDomains = MutableStateFlow<List<BlockedDomainRegistry.BlockedDomain>>(emptyList())

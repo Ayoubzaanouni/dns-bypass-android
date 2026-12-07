@@ -38,6 +38,7 @@ class SettingsRepository(private val context: Context) {
         val logLevel = stringPreferencesKey("log_level")
         val verifyAll = booleanPreferencesKey("verify_all")
         val blockPages = stringPreferencesKey("block_page_addresses")
+        val autoUpdate = booleanPreferencesKey("auto_check_updates")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data
@@ -67,6 +68,7 @@ class SettingsRepository(private val context: Context) {
             logLevel = p[Keys.logLevel]?.let { runCatching { LogLevel.valueOf(it) }.getOrNull() } ?: d.logLevel,
             verifyAllLookups = p[Keys.verifyAll] ?: d.verifyAllLookups,
             blockPageAddresses = p[Keys.blockPages] ?: d.blockPageAddresses,
+            autoCheckUpdates = p[Keys.autoUpdate] ?: d.autoCheckUpdates,
         )
     }
 
@@ -86,5 +88,6 @@ class SettingsRepository(private val context: Context) {
         p[Keys.logLevel] = s.logLevel.name
         p[Keys.verifyAll] = s.verifyAllLookups
         p[Keys.blockPages] = s.blockPageAddresses
+        p[Keys.autoUpdate] = s.autoCheckUpdates
     }
 }

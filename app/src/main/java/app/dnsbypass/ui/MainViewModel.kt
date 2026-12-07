@@ -28,13 +28,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val statusMessage = ServiceState.statusMessage
     val network = ServiceState.network
     val provider = ServiceState.provider
-    val privateDnsWarning = ServiceState.privateDnsWarning
+
+    private val _privateDnsHost = MutableStateFlow<String?>(null)
+    /** Private DNS hostname when Android's strict mode would bypass this app. */
+    val privateDnsHost: StateFlow<String?> = _privateDnsHost
     val stats = ServiceState.stats
     val logs = ServiceState.logs
     val blockedDomains = ServiceState.blockedDomains
+    val updates = app.updates
 
     private val _apps = MutableStateFlow<List<InstalledApp>?>(null)
     val apps: StateFlow<List<InstalledApp>?> = _apps
+
+    fun refreshPrivateDns() {
+        _privateDnsHost.value = PrivateDns.strictHostname(app)
+    }
 
     fun update(transform: (AppSettings) -> AppSettings) {
         viewModelScope.launch { app.settings.update(transform) }

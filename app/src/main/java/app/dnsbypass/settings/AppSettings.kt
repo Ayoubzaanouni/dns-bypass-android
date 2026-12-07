@@ -29,6 +29,8 @@ data class AppSettings(
     val logLevel: LogLevel = LogLevel.OFF,
     val verifyAllLookups: Boolean = false,
     val blockPageAddresses: String = "",
+    /** Check GitHub for a newer version at most every 12 hours. */
+    val autoCheckUpdates: Boolean = true,
 ) {
     val customDohValid: Boolean
         get() = customDohUrl.startsWith("https://") && customDohUrl.toHttpUrlOrNull() != null

@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
     private fun maybeAutoStart() {
         lifecycleScope.launch {
             val settings = (application as DnsBypassApp).settings.settings.first()
+            if (settings.autoCheckUpdates) (application as DnsBypassApp).updates.checkIfDue()
             if (settings.autoStart && ServiceState.status.value == VpnStatus.STOPPED && VpnServiceManager.hasConsent(this@MainActivity)) {
                 VpnServiceManager.start(this@MainActivity)
             }

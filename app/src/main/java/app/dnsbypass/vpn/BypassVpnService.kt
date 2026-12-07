@@ -205,11 +205,6 @@ class BypassVpnService : VpnService() {
                     ServiceState.network.value = up?.let { u ->
                         "${u.label}${if (u.validated) "" else " (no internet)"} · DNS ${u.dnsServers.firstOrNull()?.hostAddress ?: "none"}"
                     } ?: "No connection"
-                    ServiceState.privateDnsWarning.value = up?.privateDnsServerName?.let {
-                        "Private DNS is set to \"$it\". Android sends DNS straight to that server, so this app " +
-                            "cannot see lookups (that server usually avoids ISP blocking anyway). Set Private DNS " +
-                            "to Off or Automatic to let DNS Bypass handle them."
-                    }
                     val s = session
                     if (s != null && up?.network != lastNetwork) {
                         // New network = new ISP resolver: drop cached answers and stale connections.
@@ -260,7 +255,6 @@ class BypassVpnService : VpnService() {
         monitor.stop()
         app.registry.save()
         ServiceState.network.value = null
-        ServiceState.privateDnsWarning.value = null
         if (error != null) {
             ServiceState.status.value = VpnStatus.ERROR
             ServiceState.statusMessage.value = error

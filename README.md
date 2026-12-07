@@ -26,6 +26,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design, the decisi
 - Optional "verify every lookup" mode that learns ISP block-page IPs
 - Follows Wi-Fi ↔ mobile transitions; supports Always-on VPN, start on boot, sticky restart
 - Per-app exclusions, local-only diagnostics (off by default)
+- In-app updates from GitHub releases, signature-checked
+- Warns about Private DNS and opens the right settings screen
 - Jetpack Compose UI: dashboard, settings, logs
 
 ## Requirements
@@ -74,9 +76,42 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 1. Open **DNS Bypass** and press **Start protection**, then accept Android's VPN prompt.
 2. Optional: *Settings › Network & internet › VPN › DNS Bypass › Always-on VPN* keeps it running across reboots.
-3. If *Private DNS* is set to a hostname, set it to **Automatic** or **Off**. Otherwise Android bypasses the app (the dashboard warns about this).
+3. If *Private DNS* is set to a hostname, set it to **Automatic** or **Off** (see below). The app warns you and has a button that takes you there.
 
 The debug build installs side by side as `app.dnsbypass.debug`.
+
+### ⚠️ Private DNS must be "Automatic" or "Off"
+
+If Android's **Private DNS** is set to a hostname (for example `dns.google` or `dns.adguard.com`), Android sends every lookup straight to that server and **bypasses DNS Bypass completely**: the app never sees the lookups and can't unblock anything.
+
+**The app checks this for you.** When Private DNS is set to a hostname, the Status screen shows a red **"Private DNS is blocking DNS Bypass"** card. Its **Open Private DNS settings** button takes you to the right screen. Pressing *Start protection* in that state also warns you first. Once you've changed the setting and come back, the card disappears.
+
+To change it by hand:
+
+| Phone | Path |
+|---|---|
+| Pixel / stock Android | Settings › Network & internet › **Private DNS** |
+| Samsung | Settings › Connections › More connection settings › **Private DNS** |
+| Xiaomi / Redmi / POCO | Settings › Connection & sharing › **Private DNS** |
+| Other brands | Settings › search for "Private DNS" |
+
+Choose **Automatic** (recommended) or **Off**, then tap **Save**.
+
+> Android has no shortcut that opens the Private DNS dialog itself, so the button opens the *Network & internet* screen where it's listed (Pixel / stock Android). On other brands it may open the main Settings screen. Use the table above.
+
+## Updates
+
+The app updates itself from this repository's [GitHub releases](https://github.com/Ayoubzaanouni/dns-bypass-android/releases):
+
+- When the app opens (at most every 12 hours), it checks for a newer release. *Settings › Updates* has a manual **Check for updates** button and a switch to turn automatic checks off.
+- When there is one, the Status screen shows **Update available**. Tap **Update now**: the first time, Android asks you to allow DNS Bypass to install apps. The APK is downloaded and checked, then Android shows its usual "Update this app?" confirmation.
+- If protection was on, it restarts by itself after the update.
+
+Before installing, the app checks that the file matches GitHub's SHA-256 checksum, has the same package name, has a higher version and is **signed with the same key** as the installed app. Android enforces the key check too, so a tampered APK can't be installed.
+
+Versions before 0.2.0 have no updater: install 0.2.0 once by hand, and later versions update in-app.
+
+**Publishing an update:** bump `versionCode` and `versionName` in `app/build.gradle.kts`, build `assembleRelease` with the same keystore, then attach the APK to a GitHub release tagged `vX.Y.Z` (pre-releases count, drafts don't). The asset name must end in `.apk` and not contain `debug`.
 
 ## Debugging
 
@@ -112,7 +147,7 @@ adb shell dumpsys activity services app.dnsbypass
 
 ## Tests
 
-`./gradlew testDebugUnitTest` runs 73 JVM tests (plus 3 opt-in live tests):
+`./gradlew testDebugUnitTest` runs 78 JVM tests (plus 3 opt-in live tests):
 
 | Area | Tests |
 |---|---|
@@ -125,6 +160,7 @@ adb shell dumpsys activity services app.dnsbypass
 | DNS-over-TCP endpoint, RST on port 853 | `TcpDnsHandlerTest` |
 | Packet in → poisoned ISP → correct packet out, UDP truncation | `DnsInterceptorTest` |
 | Persistence and recheck rate limiting | `BlockedDomainRegistryTest` |
+| Update check: version comparison, release selection, GitHub API | `UpdateCheckerTest` |
 
 ### Verified on an Android 15 emulator
 
@@ -172,4 +208,4 @@ app/src/main/java/app/dnsbypass/
 
 ## Privacy
 
-DNS lookups are only sent to your network's resolver (as without the app) and, for suspicious answers, to the DoH provider you enabled. Nothing else leaves the device. There is no analytics or telemetry.
+DNS lookups are only sent to your network's resolver (as without the app) and, for suspicious answers, to the DoH provider you enabled. The only other connection is the update check to `api.github.com`, which can be turned off. Nothing else leaves the device. There is no analytics or telemetry.

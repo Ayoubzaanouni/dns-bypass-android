@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -122,8 +124,12 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier) {
             "Logs stay in memory on this device and are cleared when protection stops. They are never uploaded.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
+            modifier = Modifier.padding(top = 4.dp),
         )
+
+        SectionTitle("Updates")
+        UpdateSettingsSection(vm.updates, s.autoCheckUpdates) { v -> vm.update { it.copy(autoCheckUpdates = v) } }
+        Spacer(Modifier.height(24.dp))
     }
 
     if (showApps) {
